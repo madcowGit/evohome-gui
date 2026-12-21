@@ -71,9 +71,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     continue
                 command = await system.set_mode(SystemMode(call.data[ATTR_MODE]))
                 await command.wait()
-                await coordinator.async_refresh_data_after_delay(
-                    ACTION_REFRESH_DELAY
-                )
+                await coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
                 return
 
         raise HomeAssistantError(
