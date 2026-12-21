@@ -10,7 +10,7 @@ from custom_components.evohome_gui.button import (
     EvohomeSystemZonesResetButton,
     EvohomeZoneResetButton,
 )
-from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY, DOMAIN
+from custom_components.evohome_gui.const import DOMAIN
 
 
 @pytest.mark.asyncio
@@ -23,7 +23,7 @@ async def test_zone_reset_button_waits_and_refreshes() -> None:
         reset=AsyncMock(return_value=command),
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
 
     button = EvohomeZoneResetButton(coordinator, zone)
 
@@ -36,9 +36,7 @@ async def test_zone_reset_button_waits_and_refreshes() -> None:
     await button.async_press()
     zone.reset.assert_awaited_once()
     command.wait.assert_awaited_once()
-    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
-        ACTION_REFRESH_DELAY
-    )
+    coordinator.async_refresh_data.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -57,7 +55,7 @@ async def test_system_reset_button_waits_for_all_tasks() -> None:
         hotwater=hotwater,
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
 
     await EvohomeSystemResetButton(coordinator, system).async_press()
 
@@ -67,9 +65,7 @@ async def test_system_reset_button_waits_for_all_tasks() -> None:
     hotwater.reset.assert_awaited_once()
     for task in tasks:
         task.wait.assert_awaited_once()
-    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
-        ACTION_REFRESH_DELAY
-    )
+    coordinator.async_refresh_data.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -83,7 +79,7 @@ async def test_system_zones_reset_button_resets_all_zones_to_schedule() -> None:
         zones=zones,
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
 
     button = EvohomeSystemZonesResetButton(coordinator, system)
 
@@ -100,6 +96,4 @@ async def test_system_zones_reset_button_resets_all_zones_to_schedule() -> None:
         zone.reset.assert_awaited_once()
     for task in tasks:
         task.wait.assert_awaited_once()
-    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
-        ACTION_REFRESH_DELAY
-    )
+    coordinator.async_refresh_data.assert_awaited_once()
