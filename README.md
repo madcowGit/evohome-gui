@@ -2,6 +2,13 @@
 
 Home Assistant integration for Resideo Evohome systems. It uses the Evohome cloud API and supports zone temperatures and target temperature control. Cooling is not supported by the upstream API.
 
+Supports
+- multiple zones, multiple locations
+- reset
+- operating modes
+- config_flow
+
+
 ## Installation
 
 ### HACS (Custom Repository)
