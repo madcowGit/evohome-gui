@@ -32,18 +32,28 @@ async def test_zone_reset_button_waits_and_refreshes() -> None:
 
 @pytest.mark.asyncio
 async def test_system_reset_button_waits_for_all_tasks() -> None:
-    """System reset waits for every reset task returned by the library."""
-    tasks = [AsyncMock(), AsyncMock()]
+    """System reset sets Auto and waits for every override-reset task."""
+    tasks = [AsyncMock() for _ in range(4)]
+    zones = [
+        SimpleNamespace(reset=AsyncMock(return_value=tasks[1])),
+        SimpleNamespace(reset=AsyncMock(return_value=tasks[2])),
+    ]
+    hotwater = SimpleNamespace(reset=AsyncMock(return_value=tasks[3]))
     system = SimpleNamespace(
         id="system-1",
-        reset=AsyncMock(return_value=tasks),
+        set_auto=AsyncMock(return_value=tasks[0]),
+        zones=zones,
+        hotwater=hotwater,
     )
     coordinator = MagicMock()
     coordinator.async_request_refresh = AsyncMock()
 
     await EvohomeSystemResetButton(coordinator, system).async_press()
 
-    system.reset.assert_awaited_once()
+    system.set_auto.assert_awaited_once()
+    for zone in zones:
+        zone.reset.assert_awaited_once()
+    hotwater.reset.assert_awaited_once()
     for task in tasks:
         task.wait.assert_awaited_once()
     coordinator.async_request_refresh.assert_awaited_once()

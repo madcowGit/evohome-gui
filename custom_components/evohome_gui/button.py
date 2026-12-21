@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from evohomeasync2 import ControlSystem, Zone
+from evohomeasync2 import CommTask, ControlSystem, Zone
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -48,11 +48,15 @@ class EvohomeResetButton(CoordinatorEntity[EvohomeGuiCoordinator], ButtonEntity)
 
     async def async_press(self) -> None:
         """Reset the Evohome entity to its base mode."""
-        result = await self._device.reset()
+        result = await self._async_reset()
         tasks = result if isinstance(result, list) else [result]
         for task in tasks:
             await task.wait()
         await self.coordinator.async_request_refresh()
+
+    async def _async_reset(self) -> CommTask | list[CommTask]:
+        """Return the command or commands needed to reset this entity."""
+        return await self._device.reset()
 
 
 class EvohomeSystemResetButton(EvohomeResetButton):
@@ -69,6 +73,14 @@ class EvohomeSystemResetButton(EvohomeResetButton):
         super().__init__(coordinator)
         self._device = system
         self._attr_unique_id = f"{system.id}_reset"
+
+    async def _async_reset(self) -> list[CommTask]:
+        """Set the system to Auto and reset zones and hot water schedules."""
+        tasks = [await self._device.set_auto()]
+        tasks.extend([await zone.reset() for zone in self._device.zones])
+        if self._device.hotwater:
+            tasks.append(await self._device.hotwater.reset())
+        return tasks
 
 
 class EvohomeZoneResetButton(EvohomeResetButton):
