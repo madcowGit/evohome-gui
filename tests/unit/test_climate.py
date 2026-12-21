@@ -125,7 +125,7 @@ async def test_system_preset_and_hvac_mode_controls() -> None:
         set_auto=AsyncMock(return_value=auto_command),
     )
     coordinator = MagicMock()
-    coordinator.async_request_refresh = AsyncMock()
+    coordinator.async_refresh_data_after_delay = AsyncMock()
     entity = EvohomeSystemClimate(coordinator, system)
 
     assert entity.preset_mode == "eco"
@@ -136,3 +136,7 @@ async def test_system_preset_and_hvac_mode_controls() -> None:
 
     await entity.async_set_hvac_mode(HVACMode.OFF)
     system.set_heatingoff.assert_awaited_once()
+    assert coordinator.async_refresh_data_after_delay.await_args_list == [
+        call(ACTION_REFRESH_DELAY),
+        call(ACTION_REFRESH_DELAY),
+    ]

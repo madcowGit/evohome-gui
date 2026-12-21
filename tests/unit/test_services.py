@@ -71,11 +71,11 @@ async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
 
     await async_setup_services(hass)
 
-    assert hass.services.async_register.call_args.args[:2] == (
-        DOMAIN,
-        SERVICE_SET_SYSTEM_MODE,
-    )
-    handler = hass.services.async_register.call_args.args[2]
+    handlers = {
+        registration.args[1]: registration.args[2]
+        for registration in hass.services.async_register.call_args_list
+    }
+    handler = handlers[SERVICE_SET_SYSTEM_MODE]
     await handler(
         SimpleNamespace(
             data={"entity_id": "climate.house", "mode": SystemMode.AUTO.value}
@@ -130,7 +130,11 @@ async def test_set_system_mode_rejects_non_integration_entity(monkeypatch) -> No
     hass.services.async_register = MagicMock()
 
     await async_setup_services(hass)
-    handler = hass.services.async_register.call_args.args[2]
+    handlers = {
+        registration.args[1]: registration.args[2]
+        for registration in hass.services.async_register.call_args_list
+    }
+    handler = handlers[SERVICE_SET_SYSTEM_MODE]
 
     with pytest.raises(
         HomeAssistantError, match="not an Evohome system climate entity"
