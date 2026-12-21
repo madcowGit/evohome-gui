@@ -19,9 +19,12 @@ from custom_components.evohome_gui.services import (
 def test_set_system_mode_schema_accepts_every_enum_mode() -> None:
     """The action supports every mode in the upstream enum."""
     for mode in SystemMode:
-        assert SERVICE_SET_SYSTEM_MODE_SCHEMA(
-            {"entity_id": "climate.house", "mode": mode.value}
-        )["mode"] == mode.value
+        assert (
+            SERVICE_SET_SYSTEM_MODE_SCHEMA(
+                {"entity_id": "climate.house", "mode": mode.value}
+            )["mode"]
+            == mode.value
+        )
 
     with pytest.raises(vol.Invalid):
         SERVICE_SET_SYSTEM_MODE_SCHEMA(
@@ -39,11 +42,7 @@ async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
     )
     coordinator = SimpleNamespace(
         data=SimpleNamespace(
-            locations=[
-                SimpleNamespace(
-                    gateways=[SimpleNamespace(systems=[system])]
-                )
-            ]
+            locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
         ),
         async_request_refresh=AsyncMock(),
     )
