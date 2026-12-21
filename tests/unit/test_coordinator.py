@@ -21,3 +21,22 @@ async def test_refresh_sets_up_client_and_updates_each_location() -> None:
     client.setup.assert_awaited_once()
     for location in locations:
         location.get_status.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_refresh_data_after_delay_waits_before_refresh(monkeypatch) -> None:
+    """Immediate and delayed refresh methods request coordinator updates."""
+    sleep = AsyncMock()
+    monkeypatch.setattr(
+        "custom_components.evohome_gui.coordinator.asyncio.sleep",
+        sleep,
+    )
+    coordinator = object.__new__(EvohomeGuiCoordinator)
+    coordinator.async_request_refresh = AsyncMock()
+
+    await coordinator.async_refresh_data()
+    sleep.assert_not_awaited()
+    await coordinator.async_refresh_data_after_delay(7)
+
+    sleep.assert_awaited_once_with(7)
+    assert coordinator.async_request_refresh.await_count == 2

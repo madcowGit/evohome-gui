@@ -39,7 +39,9 @@ Setting a zone to off sets its target to its configured minimum. Turning it back
 
 ## Actions
 
-The `evohome_gui.set_system_mode` action sets a system climate entity to a selected mode: `auto`, `auto_with_eco`, `auto_with_reset`, `away`, `custom`, `day_off`, `heating_off`, `off`, `heat`, or `cool`. Select the system climate entity and mode in an automation or script. The action waits for Evohome to complete the command before refreshing the system state. A controller may not support every mode in the enum.
+The `evohome_gui.set_system_mode` action sets a system climate entity to a selected mode: `auto`, `auto_with_eco`, `auto_with_reset`, `away`, `custom`, `day_off`, `heating_off`, `off`, `heat`, or `cool`. Select the system climate entity and mode in an automation or script. The action waits for Evohome to complete the command, then refreshes the system state after 10 seconds. Reset, climate mode, and temperature changes use the same delayed refresh.
+
+Use `evohome_gui.refresh_data` to refresh all active Evohome systems immediately, or `evohome_gui.refresh_data_with_delay` to refresh after a specified number of seconds.
 
 ## Removing the integration
 

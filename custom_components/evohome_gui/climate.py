@@ -22,7 +22,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import EvohomeGuiConfigEntry
-from .const import DOMAIN
+from .const import ACTION_REFRESH_DELAY, DOMAIN
 from .coordinator import EvohomeGuiCoordinator
 from .entity import EvohomeGuiEntity, get_systems, get_zones
 
@@ -128,14 +128,14 @@ class EvohomeSystemClimate(CoordinatorEntity[EvohomeGuiCoordinator], ClimateEnti
             raise HomeAssistantError(f"Unsupported Evohome HVAC mode: {hvac_mode}")
 
         await command.wait()
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set the system operating mode."""
         system_mode = HA_PRESET_TO_SYSTEM.get(preset_mode, SystemMode.AUTO)
         command = await self._system.set_mode(system_mode)
         await command.wait()
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
 
 
 class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
@@ -204,7 +204,7 @@ class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
             command = await self._zone.set_temperature(temperature)
 
         await command.wait()
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set new target temperature."""
@@ -218,7 +218,7 @@ class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
             else:
                 command = await self._zone.set_temperature(temp)
             await command.wait()
-            await self.coordinator.async_request_refresh()
+            await self.coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Turn a zone off at its minimum setpoint or resume its schedule."""
@@ -230,4 +230,4 @@ class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
             raise HomeAssistantError(f"Unsupported Evohome HVAC mode: {hvac_mode}")
 
         await command.wait()
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
