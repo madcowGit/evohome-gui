@@ -6,11 +6,12 @@ from evohomeasync2 import CommTask, ControlSystem, Zone
 from homeassistant.components.button import ButtonEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import EvohomeGuiConfigEntry
-from .const import ACTION_REFRESH_DELAY
+from .const import ACTION_REFRESH_DELAY, DOMAIN
 from .coordinator import EvohomeGuiCoordinator
 from .entity import (
     get_systems,
@@ -87,6 +88,7 @@ class EvohomeSystemResetButton(EvohomeResetButton):
 class EvohomeZoneResetButton(EvohomeResetButton):
     """Clear an Evohome zone override."""
 
+    _attr_has_entity_name = True
     _attr_name = "Reset zone"
 
     def __init__(
@@ -98,3 +100,9 @@ class EvohomeZoneResetButton(EvohomeResetButton):
         super().__init__(coordinator)
         self._device = zone
         self._attr_unique_id = f"{zone.id}_reset"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, str(zone.id))},
+            name=zone.name,
+            manufacturer="Honeywell / Resideo",
+            model="Evohome Zone",
+        )
