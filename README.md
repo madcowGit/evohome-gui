@@ -37,6 +37,10 @@ Each Evohome heating zone provides:
 
 Setting a zone to off sets its target to its configured minimum. Turning it back on resumes its schedule. Changes are sent to Evohome and confirmed before Home Assistant refreshes the entities.
 
+## Actions
+
+The `evohome_gui.set_system_mode` action sets a system climate entity to a selected mode: `auto`, `auto_with_eco`, `auto_with_reset`, `away`, `custom`, `day_off`, `heating_off`, `off`, `heat`, or `cool`. Select the system climate entity and mode in an automation or script. The action waits for Evohome to complete the command before refreshing the system state. A controller may not support every mode in the enum.
+
 ## Removing the integration
 
 Go to **Settings > Devices & services**, open **Evohome GUI**, select the menu, and choose **Delete**. Home Assistant removes the integration entry. The cached OAuth tokens are stored separately in Home Assistant storage.

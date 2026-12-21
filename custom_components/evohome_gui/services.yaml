@@ -1,0 +1,29 @@
+set_system_mode:
+  name: Set system mode
+  description: Set the operating mode of an Evohome system.
+  fields:
+    entity_id:
+      name: System
+      description: The Evohome system climate entity to control.
+      required: true
+      selector:
+        entity:
+          domain: climate
+          integration: evohome_gui
+    mode:
+      name: Mode
+      description: The Evohome operating mode to set.
+      required: true
+      selector:
+        select:
+          options:
+            - auto
+            - auto_with_eco
+            - auto_with_reset
+            - away
+            - custom
+            - day_off
+            - heating_off
+            - off
+            - heat
+            - cool

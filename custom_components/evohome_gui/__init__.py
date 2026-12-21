@@ -7,10 +7,17 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 
 from .coordinator import EvohomeGuiCoordinator
+from .services import async_setup_services
 
 PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.CLIMATE, Platform.SENSOR]
 
 type EvohomeGuiConfigEntry = ConfigEntry[EvohomeGuiCoordinator]
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up integration services."""
+    await async_setup_services(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: EvohomeGuiConfigEntry) -> bool:
