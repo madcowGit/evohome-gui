@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import timedelta
 
@@ -62,3 +63,12 @@ class EvohomeGuiCoordinator(DataUpdateCoordinator[EvohomeClient]):
         except EvohomeError as err:
             raise UpdateFailed(f"Error communicating with Evohome API: {err}") from err
         return self.client
+
+    async def async_refresh_data(self) -> None:
+        """Refresh Evohome data immediately."""
+        await self.async_request_refresh()
+
+    async def async_refresh_data_after_delay(self, delay: float) -> None:
+        """Refresh Evohome data after the requested delay in seconds."""
+        await asyncio.sleep(delay)
+        await self.async_refresh_data()

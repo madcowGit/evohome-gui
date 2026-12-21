@@ -8,8 +8,12 @@ import voluptuous as vol
 from evohomeasync2 import SystemMode
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.evohome_gui.const import DOMAIN
+from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY, DOMAIN
 from custom_components.evohome_gui.services import (
+    ATTR_DELAY,
+    SERVICE_REFRESH_DATA,
+    SERVICE_REFRESH_DATA_WITH_DELAY,
+    SERVICE_REFRESH_DATA_WITH_DELAY_SCHEMA,
     SERVICE_SET_SYSTEM_MODE,
     SERVICE_SET_SYSTEM_MODE_SCHEMA,
     async_setup_services,
@@ -31,10 +35,14 @@ def test_set_system_mode_schema_accepts_every_enum_mode() -> None:
             {"entity_id": "climate.house", "mode": "not_a_mode"}
         )
 
+    assert SERVICE_REFRESH_DATA_WITH_DELAY_SCHEMA({ATTR_DELAY: 5})[ATTR_DELAY] == 5.0
+    with pytest.raises(vol.Invalid):
+        SERVICE_REFRESH_DATA_WITH_DELAY_SCHEMA({ATTR_DELAY: -1})
+
 
 @pytest.mark.asyncio
 async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
-    """The action waits for the mode command before refreshing."""
+    """The action waits for the mode command before scheduling a refresh."""
     command = AsyncMock()
     system = SimpleNamespace(
         id="system-1",
@@ -44,7 +52,7 @@ async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
         data=SimpleNamespace(
             locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
         ),
-        async_request_refresh=AsyncMock(),
+        async_refresh_data_after_delay=AsyncMock(),
     )
     config_entry = SimpleNamespace(runtime_data=coordinator)
     entity_entry = SimpleNamespace(
@@ -76,7 +84,37 @@ async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
 
     system.set_mode.assert_awaited_once_with(SystemMode.AUTO)
     command.wait.assert_awaited_once()
-    coordinator.async_request_refresh.assert_awaited_once()
+    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
+        ACTION_REFRESH_DELAY
+    )
+
+
+@pytest.mark.asyncio
+async def test_refresh_services_refresh_immediately_or_after_delay() -> None:
+    """Refresh actions invoke the appropriate coordinator refresh method."""
+    coordinator = SimpleNamespace(
+        async_refresh_data=AsyncMock(),
+        async_refresh_data_after_delay=AsyncMock(),
+    )
+    hass = MagicMock()
+    hass.config_entries.async_entries.return_value = [
+        SimpleNamespace(runtime_data=coordinator)
+    ]
+    hass.services.async_register = MagicMock()
+
+    await async_setup_services(hass)
+    handlers = {
+        call.args[1]: call.args[2]
+        for call in hass.services.async_register.call_args_list
+    }
+
+    await handlers[SERVICE_REFRESH_DATA](SimpleNamespace(data={}))
+    await handlers[SERVICE_REFRESH_DATA_WITH_DELAY](
+        SimpleNamespace(data={ATTR_DELAY: 3.5})
+    )
+
+    coordinator.async_refresh_data.assert_awaited_once()
+    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(3.5)
 
 
 @pytest.mark.asyncio

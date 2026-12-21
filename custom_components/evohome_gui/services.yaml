@@ -27,3 +27,19 @@ set_system_mode:
             - "off"
             - "heat"
             - "cool"
+refresh_data:
+  name: Refresh data
+  description: Immediately refresh data for all active Evohome systems.
+refresh_data_with_delay:
+  name: Refresh data with delay
+  description: Refresh data for all active Evohome systems after a delay.
+  fields:
+    delay:
+      name: Delay
+      description: Time to wait before refreshing, in seconds.
+      required: true
+      selector:
+        number:
+          min: 0
+          step: 1
+          unit_of_measurement: seconds
