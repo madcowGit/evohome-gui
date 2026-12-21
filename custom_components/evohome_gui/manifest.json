@@ -1,6 +1,9 @@
 {
   "domain": "evohome_gui",
   "name": "Evohome GUI",
+  "categories": [
+    "climate.thermostats_heating"
+  ],
   "codeowners": [
     "@madcowGit"
   ],
