@@ -1,0 +1,87 @@
+"""Button platform for the Evohome GUI integration."""
+
+from __future__ import annotations
+
+from evohomeasync2 import ControlSystem, Zone
+from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.update_coordinator import CoordinatorEntity
+
+from . import EvohomeGuiConfigEntry
+from .coordinator import EvohomeGuiCoordinator
+from .entity import (
+    get_systems,
+    get_zones,
+)
+
+PARALLEL_UPDATES = 0
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: EvohomeGuiConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up Evohome reset buttons."""
+    coordinator = entry.runtime_data
+    entities: list[ButtonEntity] = [
+        EvohomeSystemResetButton(coordinator, system)
+        for system in get_systems(coordinator.data)
+    ]
+    entities.extend(
+        EvohomeZoneResetButton(coordinator, zone)
+        for zone in get_zones(coordinator.data)
+    )
+    async_add_entities(entities)
+
+
+class EvohomeResetButton(CoordinatorEntity[EvohomeGuiCoordinator], ButtonEntity):
+    """Base class for Evohome reset buttons."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator: EvohomeGuiCoordinator) -> None:
+        """Initialize the reset button."""
+        super().__init__(coordinator)
+
+    async def async_press(self) -> None:
+        """Reset the Evohome entity to its base mode."""
+        result = await self._device.reset()
+        tasks = result if isinstance(result, list) else [result]
+        for task in tasks:
+            await task.wait()
+        await self.coordinator.async_request_refresh()
+
+
+class EvohomeSystemResetButton(EvohomeResetButton):
+    """Reset an Evohome system to Auto and reset all overrides."""
+
+    _attr_name = "Reset system mode"
+
+    def __init__(
+        self,
+        coordinator: EvohomeGuiCoordinator,
+        system: ControlSystem,
+    ) -> None:
+        """Initialize the system reset button."""
+        super().__init__(coordinator)
+        self._device = system
+        self._attr_unique_id = f"{system.id}_reset"
+
+
+class EvohomeZoneResetButton(EvohomeResetButton):
+    """Clear an Evohome zone override."""
+
+    _attr_name = "Reset zone"
+
+    def __init__(
+        self,
+        coordinator: EvohomeGuiCoordinator,
+        zone: Zone,
+    ) -> None:
+        """Initialize the zone reset button."""
+        super().__init__(coordinator)
+        self._device = zone
+        self._attr_unique_id = f"{zone.id}_reset"

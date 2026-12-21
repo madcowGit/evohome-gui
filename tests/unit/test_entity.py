@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from custom_components.evohome_gui.entity import get_zones
+from custom_components.evohome_gui.entity import get_systems, get_zones
 
 
 def test_get_zones_traverses_locations_gateways_and_systems() -> None:
@@ -27,3 +27,20 @@ def test_get_zones_traverses_locations_gateways_and_systems() -> None:
     )
 
     assert get_zones(client) == zones
+
+
+def test_get_systems_traverses_locations_gateways_and_systems() -> None:
+    """Return control systems from every location."""
+    systems = [object(), object()]
+    client = SimpleNamespace(
+        locations=[
+            SimpleNamespace(
+                gateways=[
+                    SimpleNamespace(systems=systems[:1]),
+                    SimpleNamespace(systems=systems[1:]),
+                ]
+            )
+        ]
+    )
+
+    assert get_systems(client) == systems

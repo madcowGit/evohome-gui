@@ -8,7 +8,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import EvohomeGuiCoordinator
 
-PLATFORMS: list[Platform] = [Platform.CLIMATE, Platform.SENSOR]
+PLATFORMS: list[Platform] = [Platform.BUTTON, Platform.CLIMATE, Platform.SENSOR]
 
 type EvohomeGuiConfigEntry = ConfigEntry[EvohomeGuiCoordinator]
 

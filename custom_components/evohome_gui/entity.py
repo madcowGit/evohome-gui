@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from evohomeasync2 import EvohomeClient, Zone
+from evohomeasync2 import ControlSystem, EvohomeClient, Zone
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -18,6 +18,16 @@ def get_zones(client: EvohomeClient) -> list[Zone]:
         for gateway in location.gateways
         for system in gateway.systems
         for zone in system.zones
+    ]
+
+
+def get_systems(client: EvohomeClient) -> list[ControlSystem]:
+    """Return all temperature control systems across the client's locations."""
+    return [
+        system
+        for location in client.locations
+        for gateway in location.gateways
+        for system in gateway.systems
     ]
 
 
