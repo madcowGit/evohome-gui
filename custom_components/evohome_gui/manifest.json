@@ -1,0 +1,12 @@
+{
+  "domain": "evohome_gui",
+  "name": "Evohome GUI",
+  "codeowners": ["@madcowGit"],
+  "config_flow": true,
+  "documentation": "https://github.com/madcowGit/evohome-gui",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/madcowGit/evohome-gui/issues",
+  "requirements": ["evohome-async==3.4.0"],
+  "version": "1.0.0"
+}

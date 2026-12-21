@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Evohome",
+        "data": {
+          "username": "Email address",
+          "password": "Password",
+          "scan_interval": "Update interval (seconds)"
+        },
+        "data_description": {
+          "username": "The email address used to sign in to your Evohome account.",
+          "password": "Your Evohome account password.",
+          "scan_interval": "How often Home Assistant refreshes zone data."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Update Evohome credentials",
+        "description": "Enter a new password for {username}.",
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "Your current Evohome account password."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Evohome API.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "Unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "Account is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Edit Evohome Settings",
+        "data": {
+          "scan_interval": "Update interval (seconds)"
+        },
+        "data_description": {
+          "scan_interval": "How often Home Assistant refreshes zone data. Choose between 60 and 3600 seconds."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Failed to connect to Evohome API.",
+      "invalid_auth": "Invalid username or password.",
+      "unknown": "Unexpected error occurred."
+    }
+  }
+}

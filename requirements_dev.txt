@@ -1,0 +1,6 @@
+-r requirements_lint.txt
+evohome-async==3.4.0
+homeassistant==2026.10.4
+pytest==9.0.3
+pytest-cov==7.1.0
+pytest-homeassistant-custom-component==0.13.375
