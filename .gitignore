@@ -40,7 +40,10 @@ htmlcov/
 Thumbs.db
 
 # Local Home Assistant development instance
+/config/*
 /config/.storage/
+/config/.cache/
+/config/.cloud/
 /config/deps/
 /config/home-assistant.log
 /config/home-assistant.log.*

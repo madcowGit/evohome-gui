@@ -61,3 +61,8 @@ Unit tests and lint run automatically on pushes and pull requests. A separate, m
 2. Open **Actions > Evohome live tests > Run workflow**.
 
 The live test only reads account configuration and current location status; it does not change thermostat settings. Keep the workflow restricted to trusted maintainers because it uses account credentials.
+
+## Acknowledgement
+* [ZXDAVB evohome-async](https://github.com/zxdavb/evohome-async)
+* [Ludeeus integration blueprint](https://github.com/ludeeus/integration_blueprint)
+* [devcontainer tutorial](https://helgeklein.com/blog/developing-custom-integrations-for-home-assistant-getting-started/)
