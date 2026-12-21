@@ -76,9 +76,7 @@ async def test_system_reset_button_waits_for_all_tasks() -> None:
 async def test_system_zones_reset_button_resets_all_zones_to_schedule() -> None:
     """Controller button resets each zone schedule and refreshes state."""
     tasks = [AsyncMock() for _ in range(2)]
-    zones = [
-        SimpleNamespace(reset=AsyncMock(return_value=task)) for task in tasks
-    ]
+    zones = [SimpleNamespace(reset=AsyncMock(return_value=task)) for task in tasks]
     system = SimpleNamespace(
         id="system-1",
         location=SimpleNamespace(name="Home"),
