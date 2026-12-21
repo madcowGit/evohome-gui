@@ -9,7 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.entity_registry import async_get as async_get_entity_registry
 
-from .const import ACTION_REFRESH_DELAY, DOMAIN
+from .const import DOMAIN
 from .entity import get_systems
 
 SERVICE_SET_SYSTEM_MODE = "set_system_mode"
@@ -71,7 +71,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
                     continue
                 command = await system.set_mode(SystemMode(call.data[ATTR_MODE]))
                 await command.wait()
-                await coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
+                await coordinator.async_refresh_data()
                 return
 
         raise HomeAssistantError(

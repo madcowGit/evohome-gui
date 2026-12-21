@@ -1,7 +1,7 @@
 """Tests for Evohome climate behavior."""
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from evohomeasync2 import SystemMode, ZoneMode
@@ -12,12 +12,11 @@ from custom_components.evohome_gui.climate import (
     EvohomeSystemClimate,
     EvohomeZoneClimate,
 )
-from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY
 
 
 @pytest.mark.asyncio
 async def test_set_temperature_waits_for_command_and_refreshes() -> None:
-    """Wait for Evohome to confirm a setpoint before refreshing state."""
+    """Wait for Evohome to confirm a setpoint, then refresh immediately."""
     command = AsyncMock()
     zone = SimpleNamespace(
         id="zone-1",
@@ -27,15 +26,13 @@ async def test_set_temperature_waits_for_command_and_refreshes() -> None:
         set_temperature=AsyncMock(return_value=command),
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeZoneClimate(coordinator, zone)
 
     await entity.async_set_temperature(**{ATTR_TEMPERATURE: 20})
 
     command.wait.assert_awaited_once()
-    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
-        ACTION_REFRESH_DELAY
-    )
+    coordinator.async_refresh_data.assert_awaited_once()
 
 
 @pytest.mark.asyncio
@@ -52,7 +49,7 @@ async def test_turning_zone_off_uses_minimum_setpoint() -> None:
         reset=AsyncMock(return_value=on_command),
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeZoneClimate(coordinator, zone)
 
     await entity.async_set_hvac_mode(HVACMode.OFF)
@@ -62,10 +59,7 @@ async def test_turning_zone_off_uses_minimum_setpoint() -> None:
     await entity.async_set_hvac_mode(HVACMode.HEAT)
     zone.reset.assert_awaited_once()
     on_command.wait.assert_awaited_once()
-    assert coordinator.async_refresh_data_after_delay.await_args_list == [
-        call(ACTION_REFRESH_DELAY),
-        call(ACTION_REFRESH_DELAY),
-    ]
+    assert coordinator.async_refresh_data.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -88,7 +82,7 @@ async def test_zone_preset_modes_map_to_setpoint_modes() -> None:
         set_temperature=AsyncMock(side_effect=[temporary_command, permanent_command]),
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeZoneClimate(coordinator, zone)
 
     await entity.async_set_preset_mode("temporary")
@@ -125,7 +119,7 @@ async def test_system_preset_and_hvac_mode_controls() -> None:
         set_auto=AsyncMock(return_value=auto_command),
     )
     coordinator = MagicMock()
-    coordinator.async_refresh_data_after_delay = AsyncMock()
+    coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeSystemClimate(coordinator, system)
 
     assert entity.preset_mode == "eco"
@@ -136,7 +130,4 @@ async def test_system_preset_and_hvac_mode_controls() -> None:
 
     await entity.async_set_hvac_mode(HVACMode.OFF)
     system.set_heatingoff.assert_awaited_once()
-    assert coordinator.async_refresh_data_after_delay.await_args_list == [
-        call(ACTION_REFRESH_DELAY),
-        call(ACTION_REFRESH_DELAY),
-    ]
+    assert coordinator.async_refresh_data.await_count == 2

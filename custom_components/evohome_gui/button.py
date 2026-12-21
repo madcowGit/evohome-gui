@@ -11,7 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import EvohomeGuiConfigEntry
-from .const import ACTION_REFRESH_DELAY, DOMAIN
+from .const import DOMAIN
 from .coordinator import EvohomeGuiCoordinator
 from .entity import (
     get_systems,
@@ -58,7 +58,7 @@ class EvohomeResetButton(CoordinatorEntity[EvohomeGuiCoordinator], ButtonEntity)
         tasks = result if isinstance(result, list) else [result]
         for task in tasks:
             await task.wait()
-        await self.coordinator.async_refresh_data_after_delay(ACTION_REFRESH_DELAY)
+        await self.coordinator.async_refresh_data()
 
     async def _async_reset(self) -> CommTask | list[CommTask]:
         """Return the command or commands needed to reset this entity."""

@@ -8,7 +8,7 @@ import voluptuous as vol
 from evohomeasync2 import SystemMode
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY, DOMAIN
+from custom_components.evohome_gui.const import DOMAIN
 from custom_components.evohome_gui.services import (
     ATTR_DELAY,
     SERVICE_REFRESH_DATA,
@@ -42,7 +42,7 @@ def test_set_system_mode_schema_accepts_every_enum_mode() -> None:
 
 @pytest.mark.asyncio
 async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
-    """The action waits for the mode command before scheduling a refresh."""
+    """The action waits for the mode command before refreshing immediately."""
     command = AsyncMock()
     system = SimpleNamespace(
         id="system-1",
@@ -52,7 +52,7 @@ async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
         data=SimpleNamespace(
             locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
         ),
-        async_refresh_data_after_delay=AsyncMock(),
+        async_refresh_data=AsyncMock(),
     )
     config_entry = SimpleNamespace(runtime_data=coordinator)
     entity_entry = SimpleNamespace(
@@ -84,9 +84,7 @@ async def test_set_system_mode_waits_and_refreshes(monkeypatch) -> None:
 
     system.set_mode.assert_awaited_once_with(SystemMode.AUTO)
     command.wait.assert_awaited_once()
-    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
-        ACTION_REFRESH_DELAY
-    )
+    coordinator.async_refresh_data.assert_awaited_once()
 
 
 @pytest.mark.asyncio
