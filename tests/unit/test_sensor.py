@@ -47,11 +47,7 @@ async def test_setup_entry_creates_one_sensor_per_zone() -> None:
     client = SimpleNamespace(
         locations=[
             SimpleNamespace(
-                gateways=[
-                    SimpleNamespace(
-                        systems=[SimpleNamespace(zones=[zone])]
-                    )
-                ]
+                gateways=[SimpleNamespace(systems=[SimpleNamespace(zones=[zone])])]
             )
         ]
     )
