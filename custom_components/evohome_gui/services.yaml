@@ -17,13 +17,13 @@ set_system_mode:
       selector:
         select:
           options:
-            - auto
-            - auto_with_eco
-            - auto_with_reset
-            - away
-            - custom
-            - day_off
-            - heating_off
-            - off
-            - heat
-            - cool
+            - "auto"
+            - "auto_with_eco"
+            - "auto_with_reset"
+            - "away"
+            - "custom"
+            - "day_off"
+            - "heating_off"
+            - "off"
+            - "heat"
+            - "cool"
