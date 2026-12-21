@@ -9,7 +9,7 @@ from custom_components.evohome_gui.button import (
     EvohomeSystemResetButton,
     EvohomeZoneResetButton,
 )
-from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY
+from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY, DOMAIN
 
 
 @pytest.mark.asyncio
@@ -24,8 +24,15 @@ async def test_zone_reset_button_waits_and_refreshes() -> None:
     coordinator = MagicMock()
     coordinator.async_refresh_data_after_delay = AsyncMock()
 
-    await EvohomeZoneResetButton(coordinator, zone).async_press()
+    button = EvohomeZoneResetButton(coordinator, zone)
 
+    assert button.device_info is not None
+    assert button.device_info["identifiers"] == {(DOMAIN, "zone-1")}
+    assert button.device_info["name"] == "Living room"
+    assert button.name == "Reset zone"
+    assert button.has_entity_name
+
+    await button.async_press()
     zone.reset.assert_awaited_once()
     command.wait.assert_awaited_once()
     coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
