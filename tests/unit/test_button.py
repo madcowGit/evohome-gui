@@ -7,6 +7,7 @@ import pytest
 
 from custom_components.evohome_gui.button import (
     EvohomeSystemResetButton,
+    EvohomeSystemZonesResetButton,
     EvohomeZoneResetButton,
 )
 from custom_components.evohome_gui.const import ACTION_REFRESH_DELAY, DOMAIN
@@ -64,6 +65,41 @@ async def test_system_reset_button_waits_for_all_tasks() -> None:
     for zone in zones:
         zone.reset.assert_awaited_once()
     hotwater.reset.assert_awaited_once()
+    for task in tasks:
+        task.wait.assert_awaited_once()
+    coordinator.async_refresh_data_after_delay.assert_awaited_once_with(
+        ACTION_REFRESH_DELAY
+    )
+
+
+@pytest.mark.asyncio
+async def test_system_zones_reset_button_resets_all_zones_to_schedule() -> None:
+    """Controller button resets each zone schedule and refreshes state."""
+    tasks = [AsyncMock() for _ in range(2)]
+    zones = [
+        SimpleNamespace(reset=AsyncMock(return_value=task)) for task in tasks
+    ]
+    system = SimpleNamespace(
+        id="system-1",
+        location=SimpleNamespace(name="Home"),
+        zones=zones,
+    )
+    coordinator = MagicMock()
+    coordinator.async_refresh_data_after_delay = AsyncMock()
+
+    button = EvohomeSystemZonesResetButton(coordinator, system)
+
+    assert button.device_info is not None
+    assert button.device_info["identifiers"] == {(DOMAIN, "system-1")}
+    assert button.device_info["name"] == "Home"
+    assert button.device_info["model"] == "Evohome Controller"
+    assert button.name == "Reset all zones"
+    assert button.has_entity_name
+
+    await button.async_press()
+
+    for zone in zones:
+        zone.reset.assert_awaited_once()
     for task in tasks:
         task.wait.assert_awaited_once()
     coordinator.async_refresh_data_after_delay.assert_awaited_once_with(

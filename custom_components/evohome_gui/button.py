@@ -33,6 +33,10 @@ async def async_setup_entry(
         for system in get_systems(coordinator.data)
     ]
     entities.extend(
+        EvohomeSystemZonesResetButton(coordinator, system)
+        for system in get_systems(coordinator.data)
+    )
+    entities.extend(
         EvohomeZoneResetButton(coordinator, zone)
         for zone in get_zones(coordinator.data)
     )
@@ -83,6 +87,33 @@ class EvohomeSystemResetButton(EvohomeResetButton):
         if self._device.hotwater:
             tasks.append(await self._device.hotwater.reset())
         return tasks
+
+
+class EvohomeSystemZonesResetButton(EvohomeResetButton):
+    """Reset all Evohome zones in a system to follow their schedules."""
+
+    _attr_has_entity_name = True
+    _attr_name = "Reset all zones"
+
+    def __init__(
+        self,
+        coordinator: EvohomeGuiCoordinator,
+        system: ControlSystem,
+    ) -> None:
+        """Initialize the system zones reset button."""
+        super().__init__(coordinator)
+        self._device = system
+        self._attr_unique_id = f"{system.id}_zones_reset"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, str(system.id))},
+            name=system.location.name,
+            manufacturer="Honeywell / Resideo",
+            model="Evohome Controller",
+        )
+
+    async def _async_reset(self) -> list[CommTask]:
+        """Set all zones in the system to follow their schedules."""
+        return [await zone.reset() for zone in self._device.zones]
 
 
 class EvohomeZoneResetButton(EvohomeResetButton):
