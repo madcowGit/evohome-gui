@@ -33,7 +33,7 @@ The update interval can be set between 60 seconds and 1 hour. A longer interval 
 Each Evohome heating zone provides:
 
 - A climate entity with measured temperature, target temperature, and heat/off controls.
-- A temperature sensor.
+- Sensors for measured temperature, target temperature, heat/off mode, and the active preset.
 
 Setting a zone to off sets its target to its configured minimum. Turning it back on resumes its schedule. Changes are sent to Evohome and confirmed before Home Assistant refreshes the entities.
 
