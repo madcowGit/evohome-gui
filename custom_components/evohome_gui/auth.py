@@ -63,14 +63,11 @@ class EvohomeTokenManager(AbstractTokenManager, AbstractSessionManager):
         await self._async_load_credentials()
         return await super().get_session_id()
 
-    def _is_bad_credentials(
-        self, data: Mapping[str, str], code: str | None
-    ) -> bool:
+    def _is_bad_credentials(self, data: Mapping[str, str], code: str | None) -> bool:
         """Recognize invalid credentials from either API."""
         if (
             code == TccOAuthError.INVALID_GRANT
-            and data.get(OAUTH_GRANT_TYPE)
-            == CREDS_USER_PASSWORD[OAUTH_GRANT_TYPE]
+            and data.get(OAUTH_GRANT_TYPE) == CREDS_USER_PASSWORD[OAUTH_GRANT_TYPE]
         ):
             return True
         return code == TccFailureCode.EMAIL_OR_PASSWORD_INCORRECT

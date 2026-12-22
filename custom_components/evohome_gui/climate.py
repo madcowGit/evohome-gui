@@ -106,9 +106,7 @@ class EvohomeSystemClimate(CoordinatorEntity[EvohomeGuiCoordinator], ClimateEnti
         for zone in self._system.zones:
             if (temperature := self.coordinator.get_zone_temperature(zone)) is not None:
                 temperatures.append(temperature)
-        return (
-            round(sum(temperatures) / len(temperatures), 1) if temperatures else None
-        )
+        return round(sum(temperatures) / len(temperatures), 1) if temperatures else None
 
     @property
     def hvac_mode(self) -> HVACMode:
