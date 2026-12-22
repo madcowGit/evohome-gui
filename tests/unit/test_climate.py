@@ -23,6 +23,7 @@ async def test_set_temperature_waits_for_command_and_refreshes() -> None:
         name="Living room",
         min_heat_setpoint=5,
         max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
         set_temperature=AsyncMock(return_value=command),
     )
     coordinator = MagicMock()
@@ -45,6 +46,7 @@ async def test_turning_zone_off_uses_minimum_setpoint() -> None:
         name="Living room",
         min_heat_setpoint=5,
         max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
         set_temperature=AsyncMock(return_value=off_command),
         reset=AsyncMock(return_value=on_command),
     )
@@ -74,6 +76,7 @@ async def test_zone_preset_modes_map_to_setpoint_modes() -> None:
         name="Living room",
         min_heat_setpoint=5,
         max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
         target_heat_temperature=21,
         next_switchpoint=next_switchpoint,
         tcs=SimpleNamespace(mode=SystemMode.AUTO),
@@ -84,6 +87,8 @@ async def test_zone_preset_modes_map_to_setpoint_modes() -> None:
     coordinator = MagicMock()
     coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeZoneClimate(coordinator, zone)
+
+    assert entity.precision == 0.5
 
     await entity.async_set_preset_mode("temporary")
     zone.set_temperature.assert_awaited_once_with(
@@ -122,6 +127,7 @@ async def test_system_preset_and_hvac_mode_controls() -> None:
     coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeSystemClimate(coordinator, system)
 
+    assert entity.precision == 0.1
     assert entity.preset_mode == "eco"
 
     await entity.async_set_preset_mode("eco")

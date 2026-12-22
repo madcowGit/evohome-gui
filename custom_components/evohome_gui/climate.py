@@ -14,7 +14,7 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
     HVACMode,
 )
-from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, PRECISION_TENTHS, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -67,6 +67,7 @@ HA_PRESET_TO_ZONE = {preset: mode for mode, preset in ZONE_PRESETS.items()}
 class EvohomeSystemClimate(CoordinatorEntity[EvohomeGuiCoordinator], ClimateEntity):
     """Representation of an Evohome temperature control system."""
 
+    _attr_precision = PRECISION_TENTHS
     _attr_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_hvac_modes = [HVACMode.HEAT, HVACMode.OFF]
 
@@ -157,6 +158,7 @@ class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
         self._attr_unique_id = f"{zone.id}_climate"
         self._attr_min_temp = zone.min_heat_setpoint
         self._attr_max_temp = zone.max_heat_setpoint
+        self._attr_precision = zone.setpoint_capabilities["value_resolution"]
         self._attr_preset_modes = list(HA_PRESET_TO_ZONE)
 
     @property

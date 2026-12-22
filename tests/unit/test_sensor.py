@@ -36,6 +36,7 @@ def test_native_value_requires_available_temperature(
     sensor = EvohomeZoneTempSensor(MagicMock(), zone)
 
     assert sensor.native_value == expected
+    assert sensor.suggested_display_precision == 1
 
 
 @pytest.mark.parametrize(

@@ -85,6 +85,7 @@ class EvohomeZoneTempSensor(EvohomeGuiEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
 
     def __init__(self, coordinator: EvohomeGuiCoordinator, zone: Zone) -> None:
         """Initialize the sensor entity."""
