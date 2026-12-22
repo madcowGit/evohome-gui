@@ -88,7 +88,8 @@ async def test_zone_preset_modes_map_to_setpoint_modes() -> None:
     coordinator.async_refresh_data = AsyncMock()
     entity = EvohomeZoneClimate(coordinator, zone)
 
-    assert entity.precision == 0.5
+    assert entity.precision == 0.1
+    assert entity.target_temperature_step == 0.5
 
     await entity.async_set_preset_mode("temporary")
     zone.set_temperature.assert_awaited_once_with(
@@ -101,6 +102,39 @@ async def test_zone_preset_modes_map_to_setpoint_modes() -> None:
 
     await entity.async_set_preset_mode("none")
     zone.reset.assert_awaited_once()
+
+
+def test_zone_climate_exposes_precise_current_temperature() -> None:
+    """Read current temperature from the coordinator's legacy API values."""
+    zone = SimpleNamespace(
+        id="zone-1",
+        name="Living room",
+        min_heat_setpoint=5,
+        max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
+    )
+    coordinator = MagicMock()
+    coordinator.get_zone_temperature.return_value = 19.7
+    entity = EvohomeZoneClimate(coordinator, zone)
+
+    assert entity.current_temperature == 19.7
+    coordinator.get_zone_temperature.assert_called_once_with(zone)
+
+
+def test_system_climate_averages_precise_zone_temperatures() -> None:
+    """Calculate the system average from the higher-precision zone readings."""
+    zones = [SimpleNamespace(id="zone-1"), SimpleNamespace(id="zone-2")]
+    system = SimpleNamespace(
+        id="system-1",
+        location=SimpleNamespace(name="House"),
+        zones=zones,
+        allowed_modes=[],
+    )
+    coordinator = MagicMock()
+    coordinator.get_zone_temperature.side_effect = [20.1, 21.4]
+    entity = EvohomeSystemClimate(coordinator, system)
+
+    assert entity.current_temperature == 20.8
 
 
 @pytest.mark.asyncio

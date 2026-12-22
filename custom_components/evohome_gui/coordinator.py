@@ -6,7 +6,8 @@ import asyncio
 import logging
 from datetime import timedelta
 
-from evohomeasync2 import EvohomeClient
+from evohomeasync import EvohomeClient as LegacyEvohomeClient
+from evohomeasync2 import EvohomeClient, Zone
 from evohomeasync2.exceptions import BadUserCredentialsError, EvohomeError
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
@@ -44,6 +45,8 @@ class EvohomeGuiCoordinator(DataUpdateCoordinator[EvohomeClient]):
             hass, username, password, async_get_clientsession(hass)
         )
         self.client = EvohomeClient(token_manager)
+        self.temperature_client = LegacyEvohomeClient(token_manager)
+        self.precise_temperatures: dict[str, float | None] = {}
 
         super().__init__(
             hass,
@@ -62,7 +65,33 @@ class EvohomeGuiCoordinator(DataUpdateCoordinator[EvohomeClient]):
             raise ConfigEntryAuthFailed("Evohome credentials are invalid") from err
         except EvohomeError as err:
             raise UpdateFailed(f"Error communicating with Evohome API: {err}") from err
+
+        temperatures: dict[str, float | None] = {}
+        try:
+            await self.temperature_client.get_status()
+            for location in self.temperature_client.locations:
+                if tcs := location.tcs:
+                    temperatures.update(
+                        await tcs.get_temperatures(dont_update_status=True)
+                    )
+        except BadUserCredentialsError as err:
+            raise ConfigEntryAuthFailed("Evohome credentials are invalid") from err
+        except EvohomeError as err:
+            _LOGGER.warning(
+                "Unable to retrieve higher-precision temperatures; "
+                "using standard readings: %s",
+                err,
+            )
+            temperatures.clear()
+
+        self.precise_temperatures = temperatures
         return self.client
+
+    def get_zone_temperature(self, zone: Zone) -> float | None:
+        """Return the legacy API's higher-precision reading when available."""
+        if zone.id in self.precise_temperatures:
+            return self.precise_temperatures[zone.id]
+        return zone.temperature
 
     async def async_refresh_data(self) -> None:
         """Refresh Evohome data immediately."""

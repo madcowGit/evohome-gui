@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from evohomeasync2.exceptions import EvohomeError
 
 from custom_components.evohome_gui.coordinator import EvohomeGuiCoordinator
 
@@ -13,14 +14,62 @@ async def test_refresh_sets_up_client_and_updates_each_location() -> None:
     """Refresh location status after loading the account configuration."""
     locations = [SimpleNamespace(get_status=AsyncMock()) for _ in range(2)]
     client = SimpleNamespace(setup=AsyncMock(), locations=locations)
+    legacy_tcs = SimpleNamespace(
+        get_temperatures=AsyncMock(return_value={"zone-1": 19.7})
+    )
+    legacy_client = SimpleNamespace(
+        get_status=AsyncMock(),
+        locations=[SimpleNamespace(tcs=legacy_tcs)],
+    )
     coordinator = object.__new__(EvohomeGuiCoordinator)
     coordinator.client = client
+    coordinator.temperature_client = legacy_client
+    coordinator.precise_temperatures = {}
 
     assert await coordinator._async_update_data() is client
 
     client.setup.assert_awaited_once()
     for location in locations:
         location.get_status.assert_awaited_once()
+    legacy_client.get_status.assert_awaited_once()
+    legacy_tcs.get_temperatures.assert_awaited_once_with(dont_update_status=True)
+    assert coordinator.precise_temperatures == {"zone-1": 19.7}
+
+
+def test_zone_temperature_prefers_legacy_precision() -> None:
+    """Use the precise reading when the old API has one for the zone."""
+    coordinator = object.__new__(EvohomeGuiCoordinator)
+    coordinator.precise_temperatures = {"zone-1": 19.7}
+    zone = SimpleNamespace(id="zone-1", temperature=20.0)
+
+    assert coordinator.get_zone_temperature(zone) == 19.7
+
+
+def test_zone_temperature_preserves_unavailable_legacy_reading() -> None:
+    """Do not fall back to rounded data when the legacy API reports unavailable."""
+    coordinator = object.__new__(EvohomeGuiCoordinator)
+    coordinator.precise_temperatures = {"zone-1": None}
+    zone = SimpleNamespace(id="zone-1", temperature=20.0)
+
+    assert coordinator.get_zone_temperature(zone) is None
+
+
+@pytest.mark.asyncio
+async def test_refresh_falls_back_when_legacy_api_fails(caplog) -> None:
+    """Keep normal API readings available when high-precision polling fails."""
+    client = SimpleNamespace(setup=AsyncMock(), locations=[])
+    legacy_client = SimpleNamespace(
+        get_status=AsyncMock(side_effect=EvohomeError("legacy API unavailable"))
+    )
+    coordinator = object.__new__(EvohomeGuiCoordinator)
+    coordinator.client = client
+    coordinator.temperature_client = legacy_client
+    coordinator.precise_temperatures = {"stale-zone": 19.7}
+
+    assert await coordinator._async_update_data() is client
+
+    assert coordinator.precise_temperatures == {}
+    assert "using standard readings" in caplog.text
 
 
 @pytest.mark.asyncio

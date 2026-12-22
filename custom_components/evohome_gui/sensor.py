@@ -108,11 +108,7 @@ class EvohomeZoneTempSensor(EvohomeGuiEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         """Return the current temperature."""
-        if self._zone.temperature_status and self._zone.temperature_status.get(
-            "is_available"
-        ):
-            return self._zone.temperature_status.get("temperature")
-        return None
+        return self.coordinator.get_zone_temperature(self._zone)
 
 
 class EvohomeZoneTargetTemperatureSensor(EvohomeGuiEntity, SensorEntity):

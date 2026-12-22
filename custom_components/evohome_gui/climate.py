@@ -14,7 +14,11 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
     HVACMode,
 )
-from homeassistant.const import ATTR_TEMPERATURE, PRECISION_TENTHS, UnitOfTemperature
+from homeassistant.const import (
+    ATTR_TEMPERATURE,
+    PRECISION_TENTHS,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -98,12 +102,13 @@ class EvohomeSystemClimate(CoordinatorEntity[EvohomeGuiCoordinator], ClimateEnti
     @property
     def current_temperature(self) -> float | None:
         """Return the average current temperature of the system's zones."""
-        temperatures = [
-            zone.temperature
-            for zone in self._system.zones
-            if zone.temperature is not None
-        ]
-        return round(sum(temperatures) / len(temperatures), 1) if temperatures else None
+        temperatures: list[float] = []
+        for zone in self._system.zones:
+            if (temperature := self.coordinator.get_zone_temperature(zone)) is not None:
+                temperatures.append(temperature)
+        return (
+            round(sum(temperatures) / len(temperatures), 1) if temperatures else None
+        )
 
     @property
     def hvac_mode(self) -> HVACMode:
@@ -151,6 +156,7 @@ class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
         | ClimateEntityFeature.TURN_OFF
         | ClimateEntityFeature.TURN_ON
     )
+    _attr_precision = PRECISION_TENTHS
 
     def __init__(self, coordinator: EvohomeGuiCoordinator, zone: Zone) -> None:
         """Initialize the climate entity."""
@@ -158,13 +164,15 @@ class EvohomeZoneClimate(EvohomeGuiEntity, ClimateEntity):
         self._attr_unique_id = f"{zone.id}_climate"
         self._attr_min_temp = zone.min_heat_setpoint
         self._attr_max_temp = zone.max_heat_setpoint
-        self._attr_precision = zone.setpoint_capabilities["value_resolution"]
+        self._attr_target_temperature_step = zone.setpoint_capabilities[
+            "value_resolution"
+        ]
         self._attr_preset_modes = list(HA_PRESET_TO_ZONE)
 
     @property
     def current_temperature(self) -> float | None:
         """Return the current temperature."""
-        return self._zone.temperature
+        return self.coordinator.get_zone_temperature(self._zone)
 
     @property
     def target_temperature(self) -> float | None:
