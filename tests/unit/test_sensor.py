@@ -36,10 +36,17 @@ def test_native_value_requires_available_temperature(
         temperature_status=temperature_status,
     )
 
-    sensor = EvohomeZoneTempSensor(MagicMock(), zone)
+    coordinator = MagicMock()
+    coordinator.get_zone_temperature.return_value = (
+        temperature_status.get("temperature")
+        if temperature_status and temperature_status.get("is_available")
+        else None
+    )
+    sensor = EvohomeZoneTempSensor(coordinator, zone)
 
     assert sensor.native_value == expected
     assert sensor.suggested_display_precision == 1
+    coordinator.get_zone_temperature.assert_called_once_with(zone)
 
 
 @pytest.mark.parametrize(
@@ -145,7 +152,11 @@ async def test_setup_entry_creates_zone_and_system_sensors() -> None:
     client = SimpleNamespace(
         locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
     )
-    entry = SimpleNamespace(runtime_data=SimpleNamespace(data=client))
+    coordinator = SimpleNamespace(
+        data=client,
+        get_zone_temperature=lambda zone: zone.temperature_status.get("temperature"),
+    )
+    entry = SimpleNamespace(runtime_data=coordinator)
     add_entities = MagicMock()
 
     await async_setup_entry(MagicMock(), entry, add_entities)

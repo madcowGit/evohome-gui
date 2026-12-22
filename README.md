@@ -35,6 +35,11 @@ Each Evohome heating zone provides:
 - A climate entity with measured temperature, target temperature, and heat/off controls.
 - Sensors for measured temperature, target temperature, heat/off mode, and the active preset.
 
+Measured temperatures use the legacy Evohome API to retain 0.1 °C precision. The
+integration makes an additional API request during each update; target temperature
+steps continue to follow each zone's configured resolution. If the legacy API is
+temporarily unavailable, a warning is logged and the standard API readings are used.
+
 Setting a zone to off sets its target to its configured minimum. Turning it back on resumes its schedule. Changes are sent to Evohome and confirmed before Home Assistant refreshes the entities.
 
 ## Actions
