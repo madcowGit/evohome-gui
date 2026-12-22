@@ -148,3 +148,4 @@ Keep the workflow restricted to trusted maintainers because it uses account cred
 - [evohome-async](https://github.com/zxdavb/evohome-async)
 - [Integration blueprint](https://github.com/ludeeus/integration_blueprint)
 - [Dev container tutorial](https://helgeklein.com/blog/developing-custom-integrations-for-home-assistant-getting-started/)
+- [Original Home Assistant evohome integration](https://www.home-assistant.io/integrations/evohome/) and 
