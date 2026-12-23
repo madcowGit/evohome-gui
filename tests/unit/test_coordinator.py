@@ -106,9 +106,7 @@ def test_zone_temperature_falls_back_to_rounded_reading() -> None:
 async def test_refresh_reports_primary_api_authentication_failure() -> None:
     """Convert primary API credential failures to config-entry auth failures."""
     client = SimpleNamespace(
-        setup=AsyncMock(
-            side_effect=BadUserCredentialsError("invalid credentials")
-        ),
+        setup=AsyncMock(side_effect=BadUserCredentialsError("invalid credentials")),
         locations=[],
     )
     coordinator = object.__new__(EvohomeGuiCoordinator)
