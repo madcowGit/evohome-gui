@@ -1,6 +1,6 @@
 ![HASSfest & HACS](https://github.com/madcowGit/evohome-gui/actions/workflows/validate.yml/badge.svg)
 ![pytest](https://github.com/madcowGit/evohome-gui/actions/workflows/tests.yml/badge.svg)
-
+[![Coverage](https://raw.githubusercontent.com/madcowGit/evohome-gui/badges/coverage.svg)](https://github.com/madcowGit/evohome-gui/actions/workflows/coverage.yml)
 # Evohome GUI for Home Assistant
 
 A custom Home Assistant integration for Resideo Evohome heating systems using the Evohome cloud API.
@@ -151,4 +151,4 @@ Keep the workflow restricted to trusted maintainers because it uses account cred
 - [evohome-async](https://github.com/zxdavb/evohome-async)
 - [Integration blueprint](https://github.com/ludeeus/integration_blueprint)
 - [Dev container tutorial](https://helgeklein.com/blog/developing-custom-integrations-for-home-assistant-getting-started/)
-- [Original Home Assistant evohome integration](https://www.home-assistant.io/integrations/evohome/)  
+- [Original Home Assistant evohome integration](https://www.home-assistant.io/integrations/evohome/)
