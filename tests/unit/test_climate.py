@@ -7,10 +7,12 @@ import pytest
 from evohomeasync2 import SystemMode, ZoneMode
 from homeassistant.components.climate import HVACMode
 from homeassistant.const import ATTR_TEMPERATURE
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.evohome_gui.climate import (
     EvohomeSystemClimate,
     EvohomeZoneClimate,
+    async_setup_entry,
 )
 
 
@@ -171,3 +173,137 @@ async def test_system_preset_and_hvac_mode_controls() -> None:
     await entity.async_set_hvac_mode(HVACMode.OFF)
     system.set_heatingoff.assert_awaited_once()
     assert coordinator.async_refresh_data.await_count == 2
+
+
+@pytest.mark.asyncio
+async def test_temporary_zone_temperature_reuses_override_until() -> None:
+    """Preserve the zone override end time when changing a temporary setpoint."""
+    command = AsyncMock()
+    until = object()
+    zone = SimpleNamespace(
+        id="zone-1",
+        name="Living room",
+        min_heat_setpoint=5,
+        max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
+        mode=ZoneMode.TEMPORARY_OVERRIDE,
+        until=until,
+        set_temperature=AsyncMock(return_value=command),
+    )
+    coordinator = MagicMock()
+    coordinator.async_refresh_data = AsyncMock()
+    entity = EvohomeZoneClimate(coordinator, zone)
+
+    await entity.async_set_temperature(**{ATTR_TEMPERATURE: 18.5})
+
+    zone.set_temperature.assert_awaited_once_with(18.5, until=until)
+    command.wait.assert_awaited_once()
+    coordinator.async_refresh_data.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_zone_controls_reject_missing_temperature_and_unknown_hvac() -> None:
+    """Zone commands should fail clearly for invalid state or HVAC input."""
+    zone = SimpleNamespace(
+        id="zone-1",
+        name="Living room",
+        min_heat_setpoint=5,
+        max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
+        target_heat_temperature=None,
+        mode=ZoneMode.FOLLOW_SCHEDULE,
+        tcs=SimpleNamespace(mode=SystemMode.AUTO),
+        set_temperature=AsyncMock(),
+        reset=AsyncMock(),
+    )
+    entity = EvohomeZoneClimate(MagicMock(), zone)
+
+    with pytest.raises(HomeAssistantError, match="no target temperature"):
+        await entity.async_set_preset_mode("permanent")
+
+    await entity.async_set_temperature()
+    with pytest.raises(HomeAssistantError, match="Unsupported Evohome HVAC mode"):
+        await entity.async_set_hvac_mode(HVACMode.DRY)
+
+
+@pytest.mark.asyncio
+async def test_system_heat_mode_and_unsupported_mode() -> None:
+    """System climate should resume Auto and reject unsupported HVAC modes."""
+    auto_command = AsyncMock()
+    system = SimpleNamespace(
+        id="system-1",
+        location=SimpleNamespace(name="House"),
+        zones=[],
+        allowed_modes=[],
+        mode=SystemMode.HEATING_OFF,
+        set_auto=AsyncMock(return_value=auto_command),
+    )
+    coordinator = MagicMock()
+    coordinator.async_refresh_data = AsyncMock()
+    entity = EvohomeSystemClimate(coordinator, system)
+
+    assert entity.hvac_mode == HVACMode.OFF
+
+    await entity.async_set_hvac_mode(HVACMode.HEAT)
+    system.set_auto.assert_awaited_once()
+    auto_command.wait.assert_awaited_once()
+    coordinator.async_refresh_data.assert_awaited_once()
+
+    with pytest.raises(HomeAssistantError, match="Unsupported Evohome HVAC mode"):
+        await entity.async_set_hvac_mode(HVACMode.DRY)
+
+
+def test_zone_target_hvac_and_inherited_preset_properties() -> None:
+    """Expose target temperature, off state, and inherited system presets."""
+    zone = SimpleNamespace(
+        id="zone-1",
+        name="Living room",
+        min_heat_setpoint=5,
+        max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
+        target_heat_temperature=5,
+        tcs=SimpleNamespace(mode=SystemMode.AWAY),
+        mode=ZoneMode.FOLLOW_SCHEDULE,
+    )
+    entity = EvohomeZoneClimate(MagicMock(), zone)
+
+    assert entity.target_temperature == 5
+    assert entity.hvac_mode == HVACMode.OFF
+    assert entity.preset_mode == "away"
+
+    zone.tcs.mode = SystemMode.AUTO
+    zone.mode = ZoneMode.TEMPORARY_OVERRIDE
+    assert entity.preset_mode == "temporary"
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_creates_zone_and_system_climate_entities() -> None:
+    """Register one climate entity for each zone and control system."""
+    zone = SimpleNamespace(
+        id="zone-1",
+        name="Living room",
+        min_heat_setpoint=5,
+        max_heat_setpoint=35,
+        setpoint_capabilities={"value_resolution": 0.5},
+        target_heat_temperature=20,
+    )
+    system = SimpleNamespace(
+        id="system-1",
+        location=SimpleNamespace(name="House"),
+        zones=[zone],
+        allowed_modes=[SystemMode.AUTO],
+    )
+    coordinator = SimpleNamespace(
+        data=SimpleNamespace(
+            locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
+        )
+    )
+    entry = SimpleNamespace(runtime_data=coordinator)
+    add_entities = MagicMock()
+
+    await async_setup_entry(MagicMock(), entry, add_entities)
+
+    (entities,), _ = add_entities.call_args
+    assert len(entities) == 2
+    assert any(isinstance(entity, EvohomeZoneClimate) for entity in entities)
+    assert any(isinstance(entity, EvohomeSystemClimate) for entity in entities)

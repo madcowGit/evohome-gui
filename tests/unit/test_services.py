@@ -96,6 +96,7 @@ async def test_refresh_services_refresh_immediately_or_after_delay() -> None:
     )
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = [
+        SimpleNamespace(runtime_data=None),
         SimpleNamespace(runtime_data=coordinator)
     ]
     hass.services.async_register = MagicMock()
@@ -140,5 +141,73 @@ async def test_set_system_mode_rejects_non_integration_entity(monkeypatch) -> No
         await handler(
             SimpleNamespace(
                 data={"entity_id": "climate.unknown", "mode": SystemMode.AUTO.value}
+            )
+        )
+
+
+@pytest.mark.asyncio
+async def test_set_system_mode_rejects_other_platform_entity(monkeypatch) -> None:
+    """The action rejects an entity registered by a different integration."""
+    entity_registry = MagicMock()
+    entity_registry.async_get.return_value = SimpleNamespace(platform="other")
+    monkeypatch.setattr(
+        "custom_components.evohome_gui.services.async_get_entity_registry",
+        lambda hass: entity_registry,
+    )
+    hass = MagicMock()
+    hass.services.async_register = MagicMock()
+
+    await async_setup_services(hass)
+    handler = {
+        call.args[1]: call.args[2]
+        for call in hass.services.async_register.call_args_list
+    }[SERVICE_SET_SYSTEM_MODE]
+
+    with pytest.raises(HomeAssistantError, match="not an Evohome"):
+        await handler(
+            SimpleNamespace(
+                data={"entity_id": "climate.other", "mode": SystemMode.AUTO.value}
+            )
+        )
+
+
+@pytest.mark.asyncio
+async def test_set_system_mode_rejects_inactive_system(monkeypatch) -> None:
+    """The action rejects a unique ID that no active coordinator contains."""
+    entity_registry = MagicMock()
+    entity_registry.async_get.return_value = SimpleNamespace(
+        platform=DOMAIN,
+        unique_id="missing_climate",
+    )
+    monkeypatch.setattr(
+        "custom_components.evohome_gui.services.async_get_entity_registry",
+        lambda hass: entity_registry,
+    )
+    system = SimpleNamespace(
+        id="system-1",
+        set_mode=AsyncMock(),
+    )
+    coordinator = SimpleNamespace(
+        data=SimpleNamespace(
+            locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
+        )
+    )
+    hass = MagicMock()
+    hass.config_entries.async_entries.return_value = [
+        SimpleNamespace(runtime_data=None),
+        SimpleNamespace(runtime_data=coordinator)
+    ]
+    hass.services.async_register = MagicMock()
+
+    await async_setup_services(hass)
+    handler = {
+        call.args[1]: call.args[2]
+        for call in hass.services.async_register.call_args_list
+    }[SERVICE_SET_SYSTEM_MODE]
+
+    with pytest.raises(HomeAssistantError, match="not an active"):
+        await handler(
+            SimpleNamespace(
+                data={"entity_id": "climate.missing", "mode": SystemMode.AUTO.value}
             )
         )

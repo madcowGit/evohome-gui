@@ -8,6 +8,7 @@ import pytest
 from custom_components.evohome_gui.button import (
     EvohomeSystemResetButton,
     EvohomeZoneResetButton,
+    async_setup_entry,
 )
 from custom_components.evohome_gui.const import DOMAIN
 
@@ -65,3 +66,33 @@ async def test_system_reset_button_waits_for_all_tasks() -> None:
     for task in tasks:
         task.wait.assert_awaited_once()
     coordinator.async_refresh_data.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_setup_entry_creates_reset_buttons_for_all_entities() -> None:
+    """Set up system and zone reset buttons from the coordinator data."""
+    zone = SimpleNamespace(
+        id="zone-1",
+        name="Living room",
+        reset=AsyncMock(),
+    )
+    system = SimpleNamespace(
+        id="system-1",
+        location=SimpleNamespace(name="House"),
+        zones=[zone],
+        reset=AsyncMock(),
+    )
+    coordinator = SimpleNamespace(
+        data=SimpleNamespace(
+            locations=[SimpleNamespace(gateways=[SimpleNamespace(systems=[system])])]
+        )
+    )
+    entry = SimpleNamespace(runtime_data=coordinator)
+    add_entities = MagicMock()
+
+    await async_setup_entry(MagicMock(), entry, add_entities)
+
+    (entities,), _ = add_entities.call_args
+    assert len(entities) == 2
+    assert any(isinstance(entity, EvohomeSystemResetButton) for entity in entities)
+    assert any(isinstance(entity, EvohomeZoneResetButton) for entity in entities)
