@@ -97,7 +97,7 @@ async def test_refresh_services_refresh_immediately_or_after_delay() -> None:
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = [
         SimpleNamespace(runtime_data=None),
-        SimpleNamespace(runtime_data=coordinator)
+        SimpleNamespace(runtime_data=coordinator),
     ]
     hass.services.async_register = MagicMock()
 
@@ -195,7 +195,7 @@ async def test_set_system_mode_rejects_inactive_system(monkeypatch) -> None:
     hass = MagicMock()
     hass.config_entries.async_entries.return_value = [
         SimpleNamespace(runtime_data=None),
-        SimpleNamespace(runtime_data=coordinator)
+        SimpleNamespace(runtime_data=coordinator),
     ]
     hass.services.async_register = MagicMock()
 
