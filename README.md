@@ -1,3 +1,6 @@
+![HASSfest & HACS](https://github.com/madcowGit/evohome-gui/actions/workflows/validate.yml/badge.svg)
+![pytest](https://github.com/madcowGit/evohome-gui/actions/workflows/tests.yml/badge.svg)
+
 # Evohome GUI for Home Assistant
 
 A custom Home Assistant integration for Resideo Evohome heating systems using the Evohome cloud API.
